@@ -90,3 +90,11 @@ def test_question_before_first_sync(client):
 def test_empty_question_is_rejected(client):
     assert client.post("/ask", json={"query": "   "}).status_code == 422
     assert client.post("/ask", json={"query": ""}).status_code == 422
+
+
+@pytest.mark.parametrize("reply", ["INR 6400 [1], [2].", "INR 6400 [1, 2].", "INR 6400 [1][2]."])
+def test_all_citation_styles_are_removed(client, llm, reply):
+    sync(client)
+    llm.reply = reply
+    result = client.post("/ask", json={"query": "What is the hotel limit for G7?"}).json()
+    assert result["answer"] == "INR 6400."

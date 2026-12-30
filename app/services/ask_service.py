@@ -9,7 +9,8 @@ from app.search.retriever import Retriever
 from app.services.answer_cache import AnswerCache
 
 NOT_FOUND_MESSAGE = "I couldn't find this in the documents."
-CITATION = re.compile(r"\s*[\[【]([\d,\s]+)[\]】]")   # matches [1] and [1, 2]
+CITATION = re.compile(r"[\[【]([\d,\s]+)[\]】]")   # matches [1] and [1, 2]
+CITATION_GROUP = re.compile(rf"\s*{CITATION.pattern}(?:[\s,]*{CITATION.pattern})*")   # [1], [2]
 
 
 @dataclass
@@ -52,7 +53,7 @@ class AskService:
         reply = self.llm.ask(SYSTEM_PROMPT, build_prompt(question, chunks))
         if NOT_FOUND in reply:
             return Answer(NOT_FOUND_MESSAGE, [], "not_found", chunks)
-        return Answer(CITATION.sub("", reply).strip(), find_sources(reply, chunks), "llm", chunks)
+        return Answer(CITATION_GROUP.sub("", reply).strip(), find_sources(reply, chunks), "llm", chunks)
 
 
 def find_sources(reply: str, chunks: list[RetrievedChunk]) -> list[str]:

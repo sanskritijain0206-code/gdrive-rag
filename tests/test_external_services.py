@@ -55,41 +55,51 @@ def test_folder_that_is_not_shared_gives_an_error():
         connector.list_files()
 
 
-def llm_with(*replies):
-    replies = iter(replies)
-    return LLMClient("https://llm.test/v1", "model", "key",
-                     transport=httpx.MockTransport(lambda request: next(replies)))
+def reply_with(text):
+    return httpx.Response(200, json={"choices": [{"message": {"content": text}}]})
 
 
-def test_llm_retries_after_rate_limit(monkeypatch):
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
     monkeypatch.setattr(llm_client.time, "sleep", lambda seconds: None)
-    good = httpx.Response(200, json={"choices": [{"message": {"content": "Hi [1]"}}]})
-    assert llm_with(httpx.Response(429), good).ask("system", "user") == "Hi [1]"
 
 
-def test_llm_wrong_key_gives_a_clear_error():
-    with pytest.raises(LLMError, match="LLM_API_KEY"):
-        llm_with(httpx.Response(401)).ask("system", "user")
+def ask_llm(*replies, **options):
+    """Ask once. replies: responses or errors in order. Returns (answer, request bodies)."""
+    replies, bodies = iter(replies), []
+
+    def handle(request):
+        bodies.append(json.loads(request.content))
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    client = LLMClient("https://llm.test/v1", "main", "key",
+                       transport=httpx.MockTransport(handle), **options)
+    return client.ask("system", "user"), bodies
 
 
-def test_llm_tries_again_after_a_timeout():
-    calls = []
+@pytest.mark.parametrize("problem", [
+    httpx.Response(429), httpx.Response(503), httpx.ReadTimeout("too slow")])
+def test_backup_model_is_used_when_the_main_model_is_busy(problem):
+    answer, bodies = ask_llm(problem, reply_with("Hi [1]"),
+                             fallback_model="backup", reasoning_effort="low")
+    assert answer == "Hi [1]"
+    assert [body["model"] for body in bodies] == ["main", "backup"]
+    assert bodies[0]["reasoning_effort"] == "low"
 
-    def reply(request):
-        calls.append(json.loads(request.content))
-        if len(calls) == 1:
-            raise httpx.ReadTimeout("too slow")
-        return httpx.Response(200, json={"choices": [{"message": {"content": "Hi [1]"}}]})
 
-    client = LLMClient("https://llm.test/v1", "model", "key", "low", httpx.MockTransport(reply))
-    assert client.ask("system", "user") == "Hi [1]"
-    assert calls[0]["reasoning_effort"] == "low"
+def test_main_model_is_tried_again_without_a_backup():
+    _, bodies = ask_llm(httpx.Response(503), reply_with("Hi"))
+    assert [body["model"] for body in bodies] == ["main", "main"]
 
 
 def test_llm_error_names_the_reason():
-    def reply(request):
-        raise httpx.ConnectTimeout("no connection")
-
-    client = LLMClient("https://llm.test/v1", "model", "key", transport=httpx.MockTransport(reply))
     with pytest.raises(LLMError, match="ConnectTimeout"):
-        client.ask("system", "user")
+        ask_llm(*[httpx.ConnectTimeout("no connection")] * 3)
+
+
+def test_wrong_key_is_not_tried_again():
+    with pytest.raises(LLMError, match="LLM_API_KEY"):
+        ask_llm(httpx.Response(401))

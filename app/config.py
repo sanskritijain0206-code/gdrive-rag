@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     # LLM: any provider with an OpenAI-style chat API (Gemini, Groq, OpenAI...)
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
     llm_model: str = "gemini-3.8-flash"
+    llm_fallback_model: str = "gemini-3.5-flash-lite"   # used when the main model is busy
     llm_api_key: str = ""
     llm_reasoning_effort: str = "low"   # leave empty if the provider does not support it
 

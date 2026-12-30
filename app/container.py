@@ -33,7 +33,7 @@ class Container:
         self.ask_service = AskService(
             retriever=Retriever(self.database, index, embedder, settings.min_similarity),
             llm=llm or LLMClient(settings.llm_base_url, settings.llm_model, settings.llm_api_key,
-                                 settings.llm_reasoning_effort),
+                                 settings.llm_reasoning_effort, settings.llm_fallback_model),
             cache=AnswerCache(),
         )
         self.sync_service.load_index()
