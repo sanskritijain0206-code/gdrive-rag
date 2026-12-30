@@ -39,7 +39,7 @@ See [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md) for a file-by-file explanation.
 
 Double-click `start.command`. It installs the libraries, asks for your LLM key, syncs the
 sample files and writes `docs/sample_outputs.md`. To use Google Drive, save the key file as
-`credentials/service_account.json` (steps below) and double-click it again.
+`credentials/service_account.json` (steps below), or leave it in Downloads, and double-click it again.
 
 ## Setup
 
