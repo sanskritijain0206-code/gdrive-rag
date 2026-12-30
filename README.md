@@ -1,5 +1,7 @@
 # Google Drive RAG
 
+**[Watch the demo video (2 minutes)](https://github.com/sanskritijain0206-code/gdrive-rag/blob/main/docs/demo.mp4)**
+
 Ask questions about the documents in a Google Drive folder. The system syncs PDFs,
 Google Docs, Word and text files, finds the relevant passages, and an LLM writes an
 answer with its sources.
