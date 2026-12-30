@@ -70,3 +70,26 @@ def test_llm_retries_after_rate_limit(monkeypatch):
 def test_llm_wrong_key_gives_a_clear_error():
     with pytest.raises(LLMError, match="LLM_API_KEY"):
         llm_with(httpx.Response(401)).ask("system", "user")
+
+
+def test_llm_tries_again_after_a_timeout():
+    calls = []
+
+    def reply(request):
+        calls.append(json.loads(request.content))
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("too slow")
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Hi [1]"}}]})
+
+    client = LLMClient("https://llm.test/v1", "model", "key", "low", httpx.MockTransport(reply))
+    assert client.ask("system", "user") == "Hi [1]"
+    assert calls[0]["reasoning_effort"] == "low"
+
+
+def test_llm_error_names_the_reason():
+    def reply(request):
+        raise httpx.ConnectTimeout("no connection")
+
+    client = LLMClient("https://llm.test/v1", "model", "key", transport=httpx.MockTransport(reply))
+    with pytest.raises(LLMError, match="ConnectTimeout"):
+        client.ask("system", "user")

@@ -27,7 +27,7 @@ QUESTIONS = [
 def main(output_file: str) -> None:
     lines = ["# Sample questions and outputs", ""]
     for question in QUESTIONS:
-        response = httpx.post(f"{API}/ask", json={"query": question}, timeout=300)
+        response = httpx.post(f"{API}/ask", json={"query": question}, timeout=600)
         result = response.json()
         if response.status_code != 200:
             sys.exit(f"Failed on '{question}': {result['detail']}")

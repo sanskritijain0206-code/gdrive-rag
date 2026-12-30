@@ -1,7 +1,12 @@
 """Sends a prompt to any LLM with an OpenAI-style chat API."""
+import logging
 import time
 
 import httpx
+
+
+logger = logging.getLogger(__name__)
+ATTEMPTS = 3
 
 
 class LLMError(Exception):
@@ -9,11 +14,13 @@ class LLMError(Exception):
 
 
 class LLMClient:
-    def __init__(self, base_url: str, model: str, api_key: str, transport=None):
+    def __init__(self, base_url: str, model: str, api_key: str,
+                 reasoning_effort: str = "", transport=None):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
         self.api_key = api_key
-        self._http = httpx.Client(timeout=60, transport=transport)
+        self.reasoning_effort = reasoning_effort
+        self._http = httpx.Client(timeout=httpx.Timeout(120, connect=15), transport=transport)
 
     @property
     def is_configured(self) -> bool:
@@ -27,16 +34,22 @@ class LLMClient:
                 {"role": "user", "content": user_prompt},
             ],
         }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort   # "low" gives faster answers
         headers = {"Authorization": f"Bearer {self.api_key}"}
-        for attempt in range(3):
+        for attempt in range(1, ATTEMPTS + 1):
             try:
                 response = self._http.post(self.url, json=body, headers=headers)
             except httpx.HTTPError as error:
-                raise LLMError("Could not reach the LLM service") from error
+                reason = type(error).__name__   # for example ConnectTimeout or ReadTimeout
+                logger.warning("LLM call %d of %d failed: %s", attempt, ATTEMPTS, reason)
+                if attempt == ATTEMPTS:
+                    raise LLMError(f"Could not reach the LLM service ({reason})") from error
+                continue
             is_temporary = response.status_code == 429 or response.status_code >= 500
-            if not is_temporary or attempt == 2:
+            if not is_temporary or attempt == ATTEMPTS:
                 break
-            time.sleep(2 ** attempt)   # wait 1s, then 2s
+            time.sleep(2 ** attempt)   # wait 2s, then 4s
 
         if response.status_code == 429:
             raise LLMError("LLM rate limit reached. Try again in a minute.")

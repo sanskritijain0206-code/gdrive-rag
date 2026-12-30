@@ -14,7 +14,7 @@ done
 [ -n "$PYTHON" ] || stop "Python 3.11 to 3.13 is needed. Install it from python.org, then try again."
 
 # 2. Install the libraries (slow only the first time)
-[ -x venv/bin/python ] || "$PYTHON" -m venv venv || stop "Could not create the virtual environment."
+venv/bin/python -m pip --version >/dev/null 2>&1 || "$PYTHON" -m venv venv || stop "Could not create the virtual environment."
 echo "Installing libraries. The first time takes a few minutes..."
 venv/bin/python -m pip install -q -r requirements.txt || stop "Installing the libraries failed."
 if ! command -v tesseract >/dev/null; then

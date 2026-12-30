@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
     llm_model: str = "gemini-3.8-flash"
     llm_api_key: str = ""
+    llm_reasoning_effort: str = "low"   # leave empty if the provider does not support it
 
     # Access rules, based on Drive folder names (comma separated)
     restricted_folders: str = "Restricted"
