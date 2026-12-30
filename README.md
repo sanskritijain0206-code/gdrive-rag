@@ -34,6 +34,7 @@ flowchart LR
 | `app/api/` | HTTP endpoints |
 
 See [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md) for a file-by-file explanation.
+See [docs/sample_outputs.md](docs/sample_outputs.md) for 11 sample questions with real answers.
 
 ## Quick start on a Mac
 
@@ -120,6 +121,7 @@ Optional fields for `/ask`:
 - **Structure-aware chunking:** splits at headings and keeps column names with table values.
 - **Hybrid search:** meaning (FAISS) and exact words (BM25), combined by rank.
 - **Metadata filtering:** by file name, folder, file type and archived status.
+- **Backup model:** if the main LLM is busy or slow, a lighter model answers instead.
 - **Caching:** embeddings are saved in SQLite, answers in memory.
 - **Bad files:** corrupt, locked and empty files are reported and skipped.
 - **Access control:** files in a `Restricted` folder are only searched when the `X-Admin-Key` header is correct.
